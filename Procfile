@@ -1,0 +1,1 @@
+web: gunicorn abyss_backend.wsgi:application
