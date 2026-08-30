@@ -13,12 +13,10 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # SECURITY
 # ============================================================
 
-SECRET_KEY = os.getenv("SECRET_KEY")
-
-if not SECRET_KEY:
-    # Safe local-development fallback.
-    # Set SECRET_KEY in Render for production.
-    SECRET_KEY = "vp3bMMD9hXiSEJXuhkjc84IXYVAwcAiKDJAK6kBi2x4GSAkMFqIEPtoP9-uCeEIFljE"
+SECRET_KEY = os.getenv(
+    "SECRET_KEY",
+    "vp3bMMD9hXiSEJXuhkjc84IXYVAwcAiKDJAK6kBi2x4GSAkMFqIEPtoP9-uCeEIFljE",
+)
 
 DEBUG = os.getenv("DEBUG", "True").lower() == "true"
 
@@ -58,18 +56,15 @@ INSTALLED_APPS = [
     "django.contrib.contenttypes",
     "django.contrib.sessions",
     "django.contrib.messages",
-
-    # Django static files
     "django.contrib.staticfiles",
 
-    # Cloudinary media storage
+    "corsheaders",
+
+    # Cloudinary
     "cloudinary_storage",
     "cloudinary",
 
-    # CORS
-    "corsheaders",
-
-    # Application
+    # ABYSS.wav app
     "accounts",
 ]
 
@@ -110,13 +105,10 @@ ROOT_URLCONF = "abyss_backend.urls"
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
-
         "DIRS": [
             BASE_DIR / "templates",
         ],
-
         "APP_DIRS": True,
-
         "OPTIONS": {
             "context_processors": [
                 "django.template.context_processors.request",
@@ -201,14 +193,11 @@ STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
 STORAGES = {
-    # Uploaded media
     "default": {
         "BACKEND": (
             "cloudinary_storage.storage.MediaCloudinaryStorage"
         ),
     },
-
-    # Django static files
     "staticfiles": {
         "BACKEND": (
             "whitenoise.storage.CompressedManifestStaticFilesStorage"
@@ -222,7 +211,6 @@ STORAGES = {
 # ============================================================
 
 MEDIA_URL = "/media/"
-
 MEDIA_ROOT = BASE_DIR / "media"
 
 
@@ -249,27 +237,30 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # CORS
 # ============================================================
 
-CORS_ALLOWED_ORIGINS = []
+FRONTEND_URL = os.getenv(
+    "FRONTEND_URL",
+    "http://localhost:5173",
+)
 
-frontend_url = os.getenv("FRONTEND_URL")
+CORS_ALLOWED_ORIGINS = [
+    FRONTEND_URL,
+]
 
-if frontend_url:
-    CORS_ALLOWED_ORIGINS.append(frontend_url)
+CORS_ALLOW_CREDENTIALS = True
 
 
 # ============================================================
 # CSRF
 # ============================================================
 
-CSRF_TRUSTED_ORIGINS = []
+CSRF_TRUSTED_ORIGINS = [
+    FRONTEND_URL,
+]
 
 if render_hostname:
     CSRF_TRUSTED_ORIGINS.append(
         f"https://{render_hostname}"
     )
-
-if frontend_url:
-    CSRF_TRUSTED_ORIGINS.append(frontend_url)
 
 
 # ============================================================
@@ -286,6 +277,10 @@ if not DEBUG:
 
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
+
+    # Required when frontend and backend are on different origins
+    SESSION_COOKIE_SAMESITE = "None"
+    CSRF_COOKIE_SAMESITE = "None"
 
     SECURE_CONTENT_TYPE_NOSNIFF = True
 
