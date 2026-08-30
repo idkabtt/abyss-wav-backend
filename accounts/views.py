@@ -1,5 +1,7 @@
 import json
 
+from cloudinary.utils import cloudinary_url
+
 from django.contrib.auth import authenticate, login, logout
 from django.http import JsonResponse
 from django.middleware.csrf import get_token
@@ -8,12 +10,52 @@ from django.views.decorators.http import require_GET, require_POST
 from .models import Track
 
 
+# ============================================================
+# CLOUDINARY AUDIO URL HELPER
+# ============================================================
+
+def get_audio_url(track):
+    """
+    Build a proper Cloudinary delivery URL for an audio file.
+
+    Cloudinary stores audio as the 'video' resource type.
+    """
+
+    if not track.audio:
+        return None
+
+    public_id = track.audio.name
+
+    # Remove a file extension if it exists in the stored name.
+    for extension in (".mp3", ".wav", ".ogg", ".m4a", ".flac"):
+        if public_id.lower().endswith(extension):
+            public_id = public_id[:-len(extension)]
+            break
+
+    url, _ = cloudinary_url(
+        public_id,
+        resource_type="video",
+        secure=True,
+        format="mp3",
+    )
+
+    return url
+
+
+# ============================================================
+# CSRF
+# ============================================================
+
 @require_GET
 def csrf_view(request):
     return JsonResponse({
         "csrfToken": get_token(request),
     })
 
+
+# ============================================================
+# LOGIN
+# ============================================================
 
 @require_POST
 def login_view(request):
@@ -48,6 +90,10 @@ def login_view(request):
     })
 
 
+# ============================================================
+# LOGOUT
+# ============================================================
+
 @require_POST
 def logout_view(request):
     logout(request)
@@ -56,6 +102,10 @@ def logout_view(request):
         "authenticated": False,
     })
 
+
+# ============================================================
+# CURRENT USER
+# ============================================================
 
 @require_GET
 def me_view(request):
@@ -70,6 +120,10 @@ def me_view(request):
         "username": request.user.username,
     })
 
+
+# ============================================================
+# UPLOAD TRACK
+# ============================================================
 
 @require_POST
 def upload_track(request):
@@ -126,16 +180,24 @@ def upload_track(request):
             status=400,
         )
 
-    track = Track.objects.create(
-        title=title,
-        genre=genre,
-        bpm=bpm_value,
-        key=key,
-        description=description,
-        audio=audio,
-        artwork=artwork,
-        published=True,
-    )
+    try:
+        track = Track.objects.create(
+            title=title,
+            genre=genre,
+            bpm=bpm_value,
+            key=key,
+            description=description,
+            audio=audio,
+            artwork=artwork,
+            published=True,
+        )
+    except Exception as error:
+        print("Track upload error:", error)
+
+        return JsonResponse(
+            {"detail": "Track upload failed."},
+            status=500,
+        )
 
     return JsonResponse({
         "success": True,
@@ -146,11 +208,7 @@ def upload_track(request):
             "bpm": track.bpm,
             "keyName": track.key,
             "description": track.description,
-            "audio": (
-                track.audio.url
-                if track.audio
-                else None
-            ),
+            "audio": get_audio_url(track),
             "artwork": (
                 track.artwork.url
                 if track.artwork
@@ -160,6 +218,10 @@ def upload_track(request):
         },
     }, status=201)
 
+
+# ============================================================
+# PUBLIC TRACK LIST
+# ============================================================
 
 @require_GET
 def tracks_view(request):
@@ -176,11 +238,7 @@ def tracks_view(request):
             "bpm": track.bpm,
             "keyName": track.key,
             "description": track.description,
-            "audio": (
-                track.audio.url
-                if track.audio
-                else None
-            ),
+            "audio": get_audio_url(track),
             "artwork": (
                 track.artwork.url
                 if track.artwork
@@ -192,6 +250,10 @@ def tracks_view(request):
         "tracks": track_data,
     })
 
+
+# ============================================================
+# TRACK DETAIL
+# ============================================================
 
 @require_GET
 def track_detail_view(request, track_id):
@@ -214,16 +276,11 @@ def track_detail_view(request, track_id):
             "bpm": track.bpm,
             "keyName": track.key,
             "description": track.description,
-            "audio": (
-                track.audio.url
-                if track.audio
-                else None
-            ),
+            "audio": get_audio_url(track),
             "artwork": (
                 track.artwork.url
                 if track.artwork
                 else None
             ),
-            "published": track.published,
         }
     })
