@@ -1,5 +1,5 @@
 from django.db import models
-from cloudinary_storage.storage import RawMediaCloudinaryStorage
+from cloudinary_storage.storage import VideoMediaCloudinaryStorage
 
 
 class Track(models.Model):
@@ -11,7 +11,7 @@ class Track(models.Model):
 
     audio = models.FileField(
         upload_to="tracks/",
-        storage=RawMediaCloudinaryStorage(),
+        storage=VideoMediaCloudinaryStorage(),
     )
 
     artwork = models.ImageField(
