@@ -1,4 +1,5 @@
 from django.db import models
+from cloudinary_storage.storage import RawMediaCloudinaryStorage
 
 
 class Track(models.Model):
@@ -6,10 +7,13 @@ class Track(models.Model):
     genre = models.CharField(max_length=100)
     bpm = models.PositiveIntegerField()
     key = models.CharField(max_length=50)
-
     description = models.TextField(blank=True)
 
-    audio = models.FileField(upload_to="tracks/")
+    audio = models.FileField(
+        upload_to="tracks/",
+        storage=RawMediaCloudinaryStorage(),
+    )
+
     artwork = models.ImageField(
         upload_to="artwork/",
         blank=True,
@@ -17,7 +21,6 @@ class Track(models.Model):
     )
 
     published = models.BooleanField(default=True)
-
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
